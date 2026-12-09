@@ -24,7 +24,7 @@ Homepage = "https://github.com/aysel-elsh/eecalc-mcp"
 eecalc-mcp = "eecalc_mcp.server:main"
 
 [project.optional-dependencies]
-test = ["pytest", "anyio"]
+test = ["pytest", "anyio", "httpx"]
 
 [tool.setuptools.packages.find]
 where = ["src"]
