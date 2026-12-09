@@ -18,6 +18,7 @@ Built on [eecalc](https://github.com/aysel-elsh/eecalc).
 | `list_standard_values` | Every standard value in a range |
 | `design_voltage_divider` | Best standard resistor pair for Vin → Vout |
 | `led_series_resistor` | LED resistor, rounded up, with a power rating |
+| `resistor_color_code` | Colour bands → value, tolerance and TCR, or value → bands (IEC 60062) |
 | `rc_filter` | Cutoff from R and C, or pick standard R and C for a cutoff |
 | `lc_resonance` | Resonant frequency and characteristic impedance |
 | `reactance` | Xc and Xl at a frequency |
@@ -58,6 +59,7 @@ claude mcp add eecalc -- uvx --from git+https://github.com/aysel-elsh/eecalc-mcp
 - "Pick E96 resistors to divide 12 V down to 3.3 V for an ADC."
 - "What resistor for three white LEDs in series on 12 V at 15 mA?"
 - "Give me standard parts for a 2.5 kHz RC low-pass."
+- "My resistor is brown, black, black, red, brown. What is it?"
 
 ## Develop
 

@@ -28,8 +28,8 @@ mcp = MCPServer(
     instructions=(
         "Exact electronics calculations. Use these tools instead of doing EE math "
         "yourself: PCB trace width (IPC-2221), standard resistor/capacitor values "
-        "(E-series), voltage dividers, LED resistors, RC/LC filters, microstrip "
-        "impedance and Ohm's law. Numbers may be passed as strings with SI prefixes "
+        "(E-series), voltage dividers, LED resistors, resistor colour codes, RC/LC "
+        "filters, microstrip impedance and Ohm's law. Numbers may be passed as strings with SI prefixes "
         "like '4k7' or '100n'. Units are SI (ohms, farads, henries, volts, amps, Hz) "
         "except PCB dimensions, which are millimetres, and copper weight, in oz."
     ),
@@ -239,6 +239,36 @@ def reactance(frequency_hz: Num, c_farad: Num | None = None, l_henry: Num | None
     if not out:
         raise ToolError("give c_farad and/or l_henry")
     return out
+
+
+@_tool
+def resistor_color_code(
+    bands: list[str] | None = None,
+    value_ohm: Num | None = None,
+    tolerance_pct: Num = 5,
+    band_count: Literal[4, 5] | None = None,
+) -> dict[str, Any]:
+    """Resistor colour code (IEC 60062:2016), either way round.
+
+    Give `bands` (3-6 colours, read from the end away from the tolerance band) to get the
+    value, tolerance range and TCR. Or give `value_ohm` (with optional tolerance_pct and
+    band_count) to get the bands. Accepts "grey"/"gray" and "violet"/"purple".
+    """
+    if (bands is None) == (value_ohm is None):
+        raise ToolError("give either bands or value_ohm, not both")
+    if bands is not None:
+        c = ee.decode_bands(*bands)
+    else:
+        c = ee.encode_bands(_n(value_ohm), _n(tolerance_pct), band_count)
+    return {
+        "bands": list(c.bands),
+        "resistance_ohm": c.ohms,
+        "formatted": str(c),
+        "tolerance_pct": c.tolerance_pct,
+        "min_ohm": round(c.min_ohms, 9),
+        "max_ohm": round(c.max_ohms, 9),
+        "tcr_ppm_per_k": c.tcr_ppm_k,
+    }
 
 
 @_tool
