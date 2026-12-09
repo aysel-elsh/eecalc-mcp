@@ -35,6 +35,7 @@ async def test_lists_all_tools():
         "reactance",
         "combine_components",
         "ohms_law",
+        "resistor_color_code",
     } <= names
     # every tool documents itself and is marked read-only
     for t in tools:
@@ -86,3 +87,27 @@ async def test_bad_input_is_a_clean_tool_error():
     r = await call("nearest_standard_value", {"value": "banana"})
     assert r.is_error
     assert "parse" in r.content[0].text
+
+
+async def test_color_code_bands_to_value():
+    r = await call("resistor_color_code", {"bands": ["brown", "black", "black", "red", "brown", "red"]})
+    assert not r.is_error
+    sc = r.structured_content
+    assert sc["resistance_ohm"] == 10e3
+    assert sc["tolerance_pct"] == 1
+    assert sc["tcr_ppm_per_k"] == 50
+    assert (sc["min_ohm"], sc["max_ohm"]) == (9900, 10100)
+
+
+async def test_color_code_value_to_bands():
+    r = await call("resistor_color_code", {"value_ohm": "4k7"})
+    assert r.structured_content["bands"] == ["yellow", "violet", "red", "gold"]
+    r = await call("resistor_color_code", {"value_ohm": "249k", "tolerance_pct": 1})
+    assert r.structured_content["bands"] == ["red", "yellow", "white", "orange", "brown"]
+
+
+async def test_color_code_errors_are_clean():
+    r = await call("resistor_color_code", {"value_ohm": "4k75", "band_count": 4})
+    assert r.is_error
+    r = await call("resistor_color_code", {"bands": ["red", "red"], "value_ohm": 22})
+    assert r.is_error
