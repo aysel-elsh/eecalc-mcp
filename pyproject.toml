@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "eecalc-mcp"
-version = "0.1.0"
-description = "MCP server that gives Claude, Cursor and other AI assistants exact electronics calculations (IPC-2221 trace width, E-series, dividers, LED resistors, filters)."
+version = "0.2.0"
+description = "MCP server that gives Claude, Cursor and other AI assistants exact electronics calculations (IPC-2221 trace width, E-series, dividers, LED resistors, filters, LDO thermals, decibels)."
 readme = "README.md"
 license = "MIT"
 authors = [{ name = "Aysel Elshenawy" }]

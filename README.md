@@ -24,6 +24,8 @@ Built on [eecalc](https://github.com/aysel-elsh/eecalc).
 | `reactance` | Xc and Xl at a frequency |
 | `combine_components` | Series / parallel |
 | `ohms_law` | Any two of V, I, R → all of V, I, R, P |
+| `linear_regulator_thermal` | LDO dissipation, efficiency and junction temperature; flags overheating (TI SLVA079) |
+| `decibel_convert` | dB ↔ power/voltage ratio, dBm ↔ W, dBV and dBu ↔ V (IEC 60027-3) |
 
 All tools are read-only and work offline. Numbers can be sent as `"4k7"`, `"100n"`, `"2M2"`.
 
@@ -58,6 +60,7 @@ claude mcp add eecalc -- uvx --from git+https://github.com/aysel-elsh/eecalc-mcp
 - "I need to run 5 A on an inner layer of 1 oz copper with a 20 °C rise. How wide?"
 - "Pick E96 resistors to divide 12 V down to 3.3 V for an ADC."
 - "What resistor for three white LEDs in series on 12 V at 15 mA?"
+- "Can an LDO in SOT-23 (θJA 180 °C/W) drop 5 V to 3.3 V at 200 mA in a 50 °C enclosure?"
 - "Give me standard parts for a 2.5 kHz RC low-pass."
 - "My resistor is brown, black, black, red, brown. What is it?"
 

@@ -24,12 +24,12 @@ Series = Literal["E3", "E6", "E12", "E24", "E48", "E96", "E192"]
 
 mcp = MCPServer(
     name="eecalc",
-    version="0.1.0",
+    version="0.2.0",
     instructions=(
         "Exact electronics calculations. Use these tools instead of doing EE math "
         "yourself: PCB trace width (IPC-2221), standard resistor/capacitor values "
         "(E-series), voltage dividers, LED resistors, resistor colour codes, RC/LC "
-        "filters, microstrip impedance and Ohm's law. Numbers may be passed as strings with SI prefixes "
+        "filters, microstrip impedance, Ohm's law, linear regulator (LDO) heat and decibels. Numbers may be passed as strings with SI prefixes "
         "like '4k7' or '100n'. Units are SI (ohms, farads, henries, volts, amps, Hz) "
         "except PCB dimensions, which are millimetres, and copper weight, in oz."
     ),
@@ -291,6 +291,83 @@ def ohms_law(
     r = _n(resistance_ohm) if resistance_ohm is not None else None
     res = ee.power(v=v, i=i, r=r)
     return {"voltage_v": res["v"], "current_a": res["i"], "resistance_ohm": res["r"], "power_w": res["p"]}
+
+
+# ----------------------------------------------------- power and RF ------
+
+
+@_tool
+def linear_regulator_thermal(
+    vin: Num,
+    vout: Num,
+    load_current_a: Num,
+    quiescent_current_a: Num = 0,
+    theta_ja_c_per_w: Num | None = None,
+    ambient_c: Num = 25,
+    tj_max_c: Num = 125,
+) -> dict[str, Any]:
+    """Will this linear regulator / LDO overheat? Power dissipated, efficiency and junction temperature.
+
+    P = (Vin - Vout) * Iload + Vin * Iq (TI SLVA079); Tj = Ta + P * θJA. Take θJA (°C/W) from the
+    datasheet's thermal table; without it only dissipation and efficiency are returned.
+    """
+    r = ee.linear_regulator(
+        _n(vin),
+        _n(vout),
+        _n(load_current_a),
+        _n(quiescent_current_a),
+        _n(theta_ja_c_per_w) if theta_ja_c_per_w is not None else None,
+        _n(ambient_c),
+        _n(tj_max_c),
+    )
+    out: dict[str, Any] = {
+        "dissipation_w": round(r.dissipation_w, 6),
+        "dissipation": ee.fmt(r.dissipation_w, "W"),
+        "efficiency_pct": round(r.efficiency_pct, 2),
+    }
+    if r.junction_temp_c is not None:
+        out |= {
+            "junction_temp_c": round(r.junction_temp_c, 2),
+            "margin_to_tj_max_c": round(r.margin_c, 2),
+            "within_limit": r.ok,
+            "max_ambient_c": round(ee.max_ambient_temp(r.dissipation_w, _n(theta_ja_c_per_w), _n(tj_max_c)), 2),
+        }
+    return out
+
+
+@_tool
+def decibel_convert(
+    value: Num,
+    convert: Literal[
+        "power_ratio_to_db",
+        "voltage_ratio_to_db",
+        "db_to_power_ratio",
+        "db_to_voltage_ratio",
+        "dbm_to_watts",
+        "watts_to_dbm",
+        "dbv_to_volts",
+        "volts_to_dbv",
+        "dbu_to_volts",
+        "volts_to_dbu",
+    ],
+) -> dict[str, Any]:
+    """Decibel conversions (IEC 60027-3). Power ratios use 10·log10, voltage/current ratios 20·log10.
+
+    dBm is re 1 mW, dBV re 1 V RMS, dBu re 0.7746 V RMS (1 mW into 600 Ω).
+    """
+    fn = {
+        "power_ratio_to_db": ee.db_from_power_ratio,
+        "voltage_ratio_to_db": ee.db_from_voltage_ratio,
+        "db_to_power_ratio": ee.power_ratio_from_db,
+        "db_to_voltage_ratio": ee.voltage_ratio_from_db,
+        "dbm_to_watts": ee.dbm_to_watts,
+        "watts_to_dbm": ee.watts_to_dbm,
+        "dbv_to_volts": ee.dbv_to_volts,
+        "volts_to_dbv": ee.volts_to_dbv,
+        "dbu_to_volts": ee.dbu_to_volts,
+        "volts_to_dbu": ee.volts_to_dbu,
+    }[convert]
+    return {"result": fn(_n(value)), "conversion": convert}
 
 
 def main() -> None:

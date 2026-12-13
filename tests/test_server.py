@@ -36,6 +36,8 @@ async def test_lists_all_tools():
         "combine_components",
         "ohms_law",
         "resistor_color_code",
+        "linear_regulator_thermal",
+        "decibel_convert",
     } <= names
     # every tool documents itself and is marked read-only
     for t in tools:
@@ -111,3 +113,24 @@ async def test_color_code_errors_are_clean():
     assert r.is_error
     r = await call("resistor_color_code", {"bands": ["red", "red"], "value_ohm": 22})
     assert r.is_error
+
+
+async def test_linear_regulator_thermal():
+    r = await call(
+        "linear_regulator_thermal",
+        {"vin": 5, "vout": "3.3", "load_current_a": "200m", "theta_ja_c_per_w": 180, "ambient_c": 50},
+    )
+    d = r.structured_content
+    assert d["dissipation_w"] == pytest.approx(0.34)
+    assert d["junction_temp_c"] == pytest.approx(50 + 0.34 * 180)
+    assert d["within_limit"] is True and d["margin_to_tj_max_c"] == pytest.approx(13.8)
+
+
+async def test_linear_regulator_rejects_vout_above_vin():
+    r = await call("linear_regulator_thermal", {"vin": 3.3, "vout": 5, "load_current_a": 0.1})
+    assert r.is_error
+
+
+async def test_decibel_convert():
+    r = await call("decibel_convert", {"value": 30, "convert": "dbm_to_watts"})
+    assert r.structured_content["result"] == pytest.approx(1.0)
