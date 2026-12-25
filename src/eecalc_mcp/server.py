@@ -24,13 +24,13 @@ Series = Literal["E3", "E6", "E12", "E24", "E48", "E96", "E192"]
 
 mcp = MCPServer(
     name="eecalc",
-    version="0.2.0",
+    version="0.3.0",
     instructions=(
         "Exact electronics calculations. Use these tools instead of doing EE math "
         "yourself: PCB trace width (IPC-2221), standard resistor/capacitor values "
         "(E-series), voltage dividers, LED resistors, resistor colour codes, RC/LC "
-        "filters, microstrip impedance, Ohm's law, linear regulator (LDO) heat and decibels. Numbers may be passed as strings with SI prefixes "
-        "like '4k7' or '100n'. Units are SI (ohms, farads, henries, volts, amps, Hz) "
+        "filters, microstrip impedance, Ohm's law, linear regulator (LDO) heat, buck converter "
+        "sizing and decibels. Numbers may be passed as strings with SI prefixes like '4k7' or '100n'. Units are SI (ohms, farads, henries, volts, amps, Hz) "
         "except PCB dimensions, which are millimetres, and copper weight, in oz."
     ),
 )
@@ -333,6 +333,45 @@ def linear_regulator_thermal(
             "max_ambient_c": round(ee.max_ambient_temp(r.dissipation_w, _n(theta_ja_c_per_w), _n(tj_max_c)), 2),
         }
     return out
+
+
+@_tool
+def buck_converter_design(
+    vin: Num,
+    vout: Num,
+    load_current_a: Num,
+    switching_frequency_hz: Num = "500k",
+    ripple_ratio: Num = 0.3,
+    output_ripple_v: Num | None = None,
+    inductor_series: Series = "E12",
+) -> dict[str, Any]:
+    """Size the inductor and output capacitor of a buck (step-down) converter (TI SLVA477B).
+
+    Assumes continuous conduction and ideal switches. ripple_ratio is inductor ripple as a fraction
+    of load current (0.2-0.4 is usual); output_ripple_v is peak-to-peak and defaults to 1% of vout.
+    If the input varies, pass the highest vin. Pick an inductor whose saturation current is above
+    peak_inductor_current_a, and check the values against the converter's datasheet.
+    """
+    b = ee.buck_converter(
+        _n(vin),
+        _n(vout),
+        _n(load_current_a),
+        _n(switching_frequency_hz),
+        _n(ripple_ratio),
+        _n(output_ripple_v) if output_ripple_v is not None else None,
+        inductor_series,
+    )
+    return {
+        "duty_cycle_pct": round(b.duty * 100, 2),
+        "inductor_h": b.inductance_h,
+        "inductor": ee.fmt(b.inductance_h, "H"),
+        "exact_inductor_h": b.exact_inductance_h,
+        "ripple_current_a": round(b.ripple_current_a, 6),
+        "peak_inductor_current_a": round(b.peak_current_a, 6),
+        "min_output_capacitance_f": b.min_output_capacitance_f,
+        "min_output_capacitance": ee.fmt(b.min_output_capacitance_f, "F"),
+        "note": "Capacitance is the effective value after DC bias derating, ignoring ESR.",
+    }
 
 
 @_tool

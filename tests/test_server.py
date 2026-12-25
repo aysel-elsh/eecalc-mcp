@@ -38,6 +38,7 @@ async def test_lists_all_tools():
         "resistor_color_code",
         "linear_regulator_thermal",
         "decibel_convert",
+        "buck_converter_design",
     } <= names
     # every tool documents itself and is marked read-only
     for t in tools:
@@ -134,3 +135,23 @@ async def test_linear_regulator_rejects_vout_above_vin():
 async def test_decibel_convert():
     r = await call("decibel_convert", {"value": 30, "convert": "dbm_to_watts"})
     assert r.structured_content["result"] == pytest.approx(1.0)
+
+
+async def test_buck_converter_design():
+    # L = 3.3 * 8.7 / (0.3 * 3 * 500k * 12) = 5.317 uH -> 5.6 uH (E12)
+    r = await call("buck_converter_design", {"vin": 12, "vout": "3.3", "load_current_a": 3})
+    assert not r.is_error
+    d = r.structured_content
+    assert d["duty_cycle_pct"] == 27.5
+    assert d["exact_inductor_h"] == pytest.approx(5.317e-6, rel=1e-3)
+    assert d["inductor_h"] == pytest.approx(5.6e-6)
+    ripple = 3.3 * 8.7 / (5.6e-6 * 500e3 * 12)
+    assert d["ripple_current_a"] == pytest.approx(ripple, rel=1e-4)
+    assert d["peak_inductor_current_a"] == pytest.approx(3 + ripple / 2, rel=1e-4)
+    assert d["min_output_capacitance_f"] == pytest.approx(ripple / (8 * 500e3 * 0.033), rel=1e-4)
+
+
+async def test_buck_converter_rejects_step_up():
+    r = await call("buck_converter_design", {"vin": 3.3, "vout": 5, "load_current_a": 1})
+    assert r.is_error
+    assert "below Vin" in r.content[0].text
